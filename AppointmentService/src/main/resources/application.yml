@@ -1,0 +1,39 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: appointment-service
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:hospitalManagementSystem}
+    username: ${DB_USER:root}
+    password: ${DB_PASS:pass264}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jdbc:
+    template:
+      fetch-size: 100
+      max-rows: 500
+
+  sql:
+    init:
+      mode: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+
+external:
+  services:
+    patient: ${PATIENT_SERVICE_URL:http://localhost:8081}
+    doctor: ${DOCTOR_SERVICE_URL:http://localhost:8082}
+    billing: ${BILLING_SERVICE_URL:http://localhost:8084}
+    prescription: ${PRESCRIPTION_SERVICE_URL:http://localhost:8085}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG

@@ -1,0 +1,110 @@
+version: "3.9"
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: pass264
+      MYSQL_DATABASE: hospitalManagementSystem
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - hms-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 10
+
+  patient-service:
+    build: ./PatientService
+    container_name: patient-service
+    ports:
+      - "8081:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/hospitalManagementSystem
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=pass264
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - hms-net
+
+  doctor-service:
+    build: ./DoctorService
+    container_name: doctor-service
+    ports:
+      - "8082:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/hospitalManagementSystem
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=pass264
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - hms-net
+
+  appointment-service:
+    build: ./AppointmentService
+    container_name: appointment-service
+    ports:
+      - "8083:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/hospitalManagementSystem
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=pass264
+      - PATIENT_SERVICE_URL=http://patient-service:8080
+      - DOCTOR_SERVICE_URL=http://doctor-service:8080
+      - BILLING_SERVICE_URL=http://billing-service:8080
+      - PRESCRIPTION_SERVICE_URL=http://prescription-service:8080
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      patient-service:
+        condition: service_started
+      doctor-service:
+        condition: service_started
+      billing-service:
+        condition: service_started
+    networks:
+      - hms-net
+
+  billing-service:
+    build: ./BillingService
+    container_name: billing-service
+    ports:
+      - "8084:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/hospitalManagementSystem
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=pass264
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - hms-net
+
+  prescription-service:
+    build: ./PrescriptionsService
+    container_name: prescription-service
+    ports:
+      - "8085:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/hospitalManagementSystem
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=pass264
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - hms-net
+
+volumes:
+  mysql_data:
+
+networks:
+  hms-net:

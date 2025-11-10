@@ -1,0 +1,31 @@
+version: "3.8"
+
+services:
+  mysql-patient:
+    image: mysql:8
+    restart: always
+    container_name: mysql-patient
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: patient_db
+    ports:
+      - "33061:3306"
+    volumes:
+      - patient-db-vol:/var/lib/mysql
+
+  patient-service:
+    build: .
+    image: hms/patient-service:1.0
+    container_name: patient-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-patient:3306/patient_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+    depends_on:
+      - mysql-patient
+    ports:
+      - "8081:8081"
+
+volumes:
+  patient-db-vol:
